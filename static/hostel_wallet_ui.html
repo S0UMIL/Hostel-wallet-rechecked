@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hostel Wallet</title>
+<style>
+:root{
+  --bg:#FFFFFF;
+  --text:#000000;
+  --text-secondary:#555555;
+  --border:#DDDDDD;
+  --success:#28A745;
+  --danger:#DC3545;
+  --warning:#FFC107;
+  --info:#17A2B8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg)}
+body{line-height:1.5}
+button{font:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;border:1px solid var(--border);border-radius:4px;padding:8px 12px}
+
+topbar{
+  position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--border)
+}
+topbar-inner{max-width:1000px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:16px}
+topbar-inner h1{margin:0;font-size:1.25rem;font-weight:600}
+nav{margin-left:auto;display:flex;gap:12px}
+nav button{padding:8px 16px;border-radius:6px;background:var(--bg);border:1px solid var(--border);font-size:0.9rem}
+nav button.active{background:var(--info);color:#fff;border-color:var(--info)}
+
+main{max-width:1000px;margin:0 auto;padding:24px}
+h2{margin:0 0 16px 0;font-size:1.5rem;font-weight:600;border-bottom:1px solid var(--border;padding-bottom:8px}
+
+.card{
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:16px;
+  margin-bottom:16px;
+  box-shadow:0 2px 4px rgba(0,0,0,0.05)
+}
+
+.section-gap{margin-top:32px}
+
+/* Balance Display */
+.balance{
+  text-align:center;
+  padding:24px
+}
+.balance h1{font-size:2.5rem;font-weight:700;margin:0 0 8px 0}
+.balance .subtitle{color:var(--text-secondary);font-size:1rem}
+.balance .delta{margin-top:12px;font-size:1.25rem;font-weight:500}
+.balance .delta.positive{color:var(--success)}
+.balance .delta.negative{color:var(--danger)}
+
+/* Stats Grid */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.stat-card{
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:16px;
+  text-align:center
+}
+.stat-card h3{font-size:0.875rem;color:var(--text-secondary);margin:0 0 8px 0;text-transform:uppercase}
+.stat-card .amount{font-size:1.75rem;font-weight:600;margin:0}
+.stat-card .change{font-size:0.875rem;margin-top:4px}
+.stat-card .change.positive{color:var(--success)}
+.stat-card .change.negative{color:var(--danger)}
+
+/* Cycle Info */
+.cycle-info{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:12px
+}
+.cycle-info-item{
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px 16px
+}
+.cycle-info-item h4{margin:0 0 4px 0;font-size:0.875rem;color:var(--text-secondary);font-weight:600}
+.cycle-info-item .value{font-size:1.25rem;font-weight:500;margin:0}
+
+/* Commitments */
+.commitment-list{margin:0}
+.commitment-item{
+  padding:12px 0;
+  border-bottom:1px solid var(--border)
+}
+.commitment-item:last-child{border-bottom:none}
+.commitment-item .description{font-weight:500}
+.commitment-item .amount{font-weight:500;color:var(--danger)}
+.commitment-item .due-date{font-size:0.875rem;color:var(--text-secondary)}
+
+/* Form */
+.form-section{margin-top:24px}
+.form-section label{display:block;margin-bottom:4px;font-weight:500}
+.form-section input,form-section select{width:100%;margin-bottom:16px}
+
+/* Buttons */
+.btn{
+  display:inline-block;padding:10px 20px;border-radius:6px;border:none;cursor:pointer;font-weight:500;text-align:center
+}
+.btn-primary{background:var(--info);color:#fff;border:none}
+.btn-primary:hover{background:#138496}
+.btn-secondary{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:#f8f9fa}
+
+/* Danger Zone */
+.danger-section{margin-top:32px;padding-top:16px;border-top:2px solid var(--danger)}
+.danger-section h3{color:var(--danger);margin:0 0 12px 0}
+
+/* Footer */
+footer{text-align:center;padding:32px 16px;color:var(--text-secondary);font-size:0.875rem}
+</style>
+</head>
+<body>
+
+<topbar>
+  <topbar-inner>
+    <h1>Hostel Wallet</h1>
+    <nav>
+      <button onclick="setView('overview')" data-view="overview" class="active">Overview</button>
+      <button onclick="setView('budget')" data-view="budget">Budget</button>
+      <button onclick="setView('expenses')" data-view="expenses">Expenses</button>
+      <button onclick="setView('forecast')" data-view="forecast">Forecast</button>
+    </nav>
+  </topbar-inner>
+</topbar>
+
+<main>
+  <!-- Overview View -->
+  <section id="view-overview">
+    <div class="balance">
+      <h1>Balance: <span id="current-balance">0</span> INR</h1>
+      <p class="subtitle">Money you actually have in your pocket right now</p>
+      <div class="delta" id="balance-delta"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <h3>Allowance</h3>
+        <div class="amount" id="allowance-amount">0</div>
+        <div class="change" id="allowance-cycle">this cycle</div>
+      </div>
+      <div class="stat-card">
+        <h3>Today's Spending Limit</h3>
+        <div class="amount" id="daily-limit">0</div>
+        <div class="change" id="daily-limit-note">from budget engine</div>
+      </div>
+      <div class="stat-card">
+        <h3>Savings Reserve</h3>
+        <div class="amount text-success" id="savings-reserve">0</div>
+        <div class="change positive" id="savings-note">being saved aside</div>
+      </div>
+      <div class="stat-card">
+        <h3>Runway</h3>
+        <div class="amount" id="runway-days">0</div>
+        <div class="change" id="runway-note">days until you run out</div>
+      </div>
+    </div>
+
+    <div class="cycle-info" style="margin-top:24px">
+      <div class="cycle-info-item">
+        <h4>Current Cycle</h4>
+        <div class="value" id="cycle-dates">Oct 1 - Oct 31</div>
+      </div>
+      <div class="cycle-info-item">
+        <h4>Days Left</h4>
+        <div class="value" id="days-left">0</div>
+      </div>
+      <div class="cycle-info-item">
+        <h4>Unpaid Commitments</h4>
+        <div class="value" id="unpaid-commitments">0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Budget View -->
+  <section id="view-budget" style="display:none">
+    <h2>Budget Settings</h2>
+
+    <div class="card">
+      <h3>Allowance Cycle</h3>
+      <div class="cycle-info" style="margin-bottom:16px">
+        <div>
+          <label for="allowance-amount-input">Allowance Amount (INR)</label>
+          <input type="number" id="allowance-amount-input" value="8000" min="0" step="100">
+        </div>
+        <div>
+          <label for="cycle-start-input">Current Cycle Started</label>
+          <input type="date" id="cycle-start-input" value="2024-10-01">
+        </div>
+        <div>
+          <label for="next-cycle-input">Next Allowance Date</label>
+          <input type="date" id="next-cycle-input" value="2024-10-31">
+          <button class="btn btn-secondary" id="set-cycle-btn">Set Cycle</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Savings Setup</h3>
+      <div class="cycle-info">
+        <div>
+          <label for="savings-mode">Savings Mode</label>
+          <select id="savings-mode">
+            <option value="fixed">Fixed Amount</option>
+            <option value="percentage">Percentage of Allowance</option>
+            <option value="none">No Savings</option>
+          </select>
+        </div>
+        <div>
+          <label for="savings-amount">Fixed Savings (INR)</label>
+          <input type="number" id="savings-amount" value="500" min="0" step="50">
+        </div>
+        <div>
+          <label for="emergency-reserve">Emergency Reserve (INR)</label>
+          <input type="number" id="emergency-reserve" value="500" min="0" step="50">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Current Balance</h3>
+      <input type="number" id="current-balance-input" placeholder="Enter actual balance" min="0" step="10">
+      <button class="btn btn-primary" id="update-balance-btn" style="margin-top:8px">Update Balance</button>
+    </div>
+  </section>
+
+  <!-- Expenses View -->
+  <section id="view-expenses" style="display:none">
+    <h2>Expenses</h2>
+
+    <div class="card">
+      <h3>Add Expense</h3>
+      <form id="add-expense-form">
+        <div style="display:grid;gap:12px">
+          <div>
+            <label for="expense-date">Date</label>
+            <input type="date" id="expense-date" required>
+          </div>
+          <div>
+            <label for="expense-amount">Amount (INR)</label>
+            <input type="number" id="expense-amount" placeholder="0" min="0.01" step="0.01" required>
+          </div>
+          <div>
+            <label for="expense-category">Category</label>
+            <select id="expense-category">
+              <option value="">Select category...</option>
+              <option value="food">Food</option>
+              <option value="housing">Housing/Rent</option>
+              <option value="travel">Travel</option>
+              <option value="supplies">Supplies</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="expense-description">Description</label>
+            <input type="text" id="expense-description" placeholder="What was it for?">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:12px">Add Expense</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Expense History</h3>
+      <ul class="expense-list" id="expense-list"></ul>
+    </div>
+  </section>
+
+  <!-- Forecast View -->
+  <section id="view-forecast" style="display:none">
+    <h2>Monthly Forecast</h2>
+
+    <div class="card">
+      <h3>What to Expect</h3>
+      <p>Your balance will change based on spending and any commitments you have due. Here's the projected path for the current cycle:</p>
+
+      <div class="cycle-info" style="margin-top:16px">
+        <div class="cycle-info-item">
+          <h4>Projected End Balance</h4>
+          <div class="value text-danger" id="projected-end-balance">0</div>
+        </div>
+        <div class="cycle-info-item">
+          <h4>Depletion Date</h4>
+          <div class="value" id="depletion-date">Never</div>
+        </div>
+        <div class="cycle-info-item">
+          <h4>Status</h4>
+          <div class="value" id="forecast-status">OK</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Key Numbers</h3>
+      <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat-card">
+          <h3>Safe Daily Spend</h3>
+          <div class="amount" id="safe-daily">0</div>
+        </div>
+        <div class="stat-card">
+          <h3>Remaining</h3>
+          <div class="amount" id="remaining-amount">0</div>
+        </div>
+        <div class="stat-card">
+          <h3>Reserve Target</h3>
+          <div class="amount" id="reserve-target">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="danger-section">
+      <h3>If You're Over Budget</h3>
+      <p>Here's what you can do to stay safe:</p>
+      <ul id="recommendations-list" style="margin-left:1.5rem">
+        <li>Reduce spending by <span id="daily-reduction">0</span> INR per day</li>
+        <li>Cut one-time expenses of <span id="one-time-cut">0</span> INR</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Hostel Wallet — Simple budget tracking without the fluff</p>
+</footer>
+
+<script>
+// ==================== STATE ====================
+let state = {
+  currentBalance: 12750,
+  allowanceAmount: 8000,
+  allowanceReceivedDate: '2024-10-01',
+  nextAllowanceDate: '2024-10-31',
+  savingsReserve: 1000,
+  expenses: [],
+  commitments: [],
+  period: 'thisCycle'
+};
+
+// ==================== HELPER FUNCTIONS ====================
+function formatNumber(n) {
+  return Math.round(n).toLocaleString('en-IN');
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function daysBetween(d1, d2) {
+  const one = (new Date(d1)).getTime();
+  const two = (new Date(d2)).getTime();
+  const diff = Math.ceil((two - one) / (1000 * 60 * 60 * 24));
+  return Math.max(0, diff);
+}
+
+function setView(view) {
+  document.querySelectorAll('section[id^="view-"]').forEach(s => {
+    s.style.display = s.id === `view-${view}` ? 'block' : 'none';
+  });
+  document.querySelectorAll('nav button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === view);
+  });
+}
+
+// ==================== CORE CALCULATIONS ====================
+function calculateRemainingDays() {
+  return daysBetween(state.allowanceReceivedDate, state.nextAllowanceDate);
+}
+
+function calculateSafeDailySpend() {
+  const remaining = calculateRemainingDays();
+  const unpaidCommitments = state.commitments.filter(c => !c.paid && new Date(c.dueDate) < new Date(state.nextAllowanceDate)).reduce((sum, c) => sum + c.amount, 0);
+  const available = state.currentBalance - state.savingsReserve - unpaidCommitments;
+  if (remaining <= 0) return 0;
+  if (available < 0) return 0;
+  return available / remaining;
+}
+
+function calculateRunway() {
+  const safeDaily = calculateSafeDailySpend();
+  if (safeDaily <= 0 && state.currentBalance <= state.savingsReserve) return 0;
+  const available = state.currentBalance - state.savingsReserve;
+  if (available <= 0) return 0;
+  return Math.floor(available / (safeDaily || 1));
+}
+
+function calculateProjectedEndBalance() {
+  const remaining = calculateRemainingDays();
+  const unpaidCommitments = state.commitments.filter(c => !c.paid && new Date(c.dueDate) <= new Date(state.nextAllowanceDate)).reduce((sum, c) => sum + c.amount, 0);
+  const totalSpending = calculateSafeDailySpend() * remaining;
+  return state.currentBalance - state.savingsReserve - unpaidCommitments - totalSpending;
+}
+
+function calculateRiskLevel() {
+  const runway = calculateRunway();
+  const remaining = calculateRemainingDays();
+  const projected = calculateProjectedEndBalance();
+  if (projected < 0) return { level: 'HIGH', message: 'Running low. Reduce spending immediately.' };
+  if (runway < remaining * 0.5) return { level: 'MODERATE', message: 'Watch your spending pace.' };
+  return { level: 'LOW', message: 'On track.' };
+}
+
+// ==================== RENDER FUNCTIONS ====================
+function renderOverview() {
+  document.getElementById('current-balance').textContent = formatNumber(state.currentBalance);
+  
+  const delta = state.currentBalance - (state.currentBalance - 500);
+  const deltaEl = document.getElementById('balance-delta');
+  deltaEl.textContent = delta >= 0 ? `₹${formatNumber(delta)} from last cycle` : `₹${formatNumber(Math.abs(delta))} less than last cycle`;
+  deltaEl.className = `delta ${delta >= 0 ? 'positive' : 'negative'}`;
+
+  document.getElementById('allowance-amount').textContent = formatNumber(state.allowanceAmount);
+  
+  const safeDaily = calculateSafeDailySpend();
+  document.getElementById('daily-limit').textContent = `₹${formatNumber(safeDaily)}/day`;
+  document.getElementById('daily-limit-note').textContent = 'from budget';
+
+  document.getElementById('savings-reserve').textContent = formatNumber(state.savingsReserve);
+  document.getElementById('savings-note').textContent = 'set aside';
+
+  const runway = calculateRunway();
+  const remaining = calculateRemainingDays();
+  document.getElementById('runway-days').textContent = `${runway} days`;
+  document.getElementById('runway-note').textContent = `of ${remaining} remaining`;
+
+  document.getElementById('days-left').textContent = remaining;
+  document.getElementById('unpaid-commitments').textContent = formatNumber(state.commitments.filter(c => !c.paid).length);
+
+  const risk = calculateRiskLevel();
+  document.getElementById('forecast-status').textContent = risk.message;
+  document.getElementById('forecast-status').style.color = risk.level === 'HIGH' ? 'var(--danger)' : (risk.level === 'MODERATE' ? 'var(--warning)' : 'var(--success)');
+}
+
+function renderBudget() {
+  document.getElementById('allowance-amount-input').value = state.allowanceAmount;
+  const start = new Date(state.allowanceReceivedDate);
+  document.getElementById('cycle-start-input').valueAsDate = start;
+  const next = new Date(state.nextAllowanceDate);
+  document.getElementById('next-cycle-input').valueAsDate = next;
+  document.getElementById('savings-amount').value = 500;
+  document.getElementById('emergency-reserve').value = 500;
+  document.getElementById('current-balance-input').value = state.currentBalance;
+}
+
+function renderExpenses() {
+  const list = document.getElementById('expense-list');
+  if (state.expenses.length === 0) {
+    list.innerHTML = '<li class="expense-item" style="text-align:center;color:var(--text-secondary);padding:20px">No expenses logged yet</li>';
+    return;
+  }
+
+  const sorted = [...state.expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
+  list.innerHTML = sorted.map(e => `
+    <li class="expense-item">
+      <strong>${formatDate(e.date)}</strong> — ₹${formatNumber(e.amount)} 
+      ${e.category ? `<span>(${e.category})</span>` : ''}
+      ${e.description ? `<span style="color:var(--text-secondary)"> — ${e.description}</span>` : ''}
+    </li>
+  `).join('');
+}
+
+function renderForecast() {
+  const projected = calculateProjectedEndBalance();
+  document.getElementById('projected-end-balance').textContent = `₹${formatNumber(projected)}`;
+  document.getElementById('projected-end-balance').className = projected < 0 ? 'value text-danger' : 'value';
+
+  const remaining = calculateRemainingDays();
+  const depleted = projected < 0;
+  if (depleted) {
+    document.getElementById('depletion-date').textContent = 'Soon';
+  } else {
+    document.getElementById('depletion-date').textContent = 'Safe';
+  }
+
+  document.getElementById('safe-daily').textContent = `₹${formatNumber(calculateSafeDailySpend())}`;
+  document.getElementById('remaining-amount').textContent = `₹${formatNumber(state.currentBalance)}`;
+  document.getElementById('reserve-target').textContent = `₹${formatNumber(state.savingsReserve)}`;
+
+  const dailyRed = Math.max(0, calculateSafeDailySpend() * remaining - state.currentBalance);
+  document.getElementById('daily-reduction').textContent = `₹${formatNumber(calculateSafeDailySpend())}`;
+  document.getElementById('one-time-cut').textContent = '0';
+}
+
+// ==================== EVENT HANDLERS ====================
+document.getElementById('set-cycle-btn').addEventListener('click', function() {
+  state.allowanceAmount = parseFloat(document.getElementById('allowance-amount-input').value) || 0;
+  state.allowanceReceivedDate = document.getElementById('cycle-start-input').value;
+  state.nextAllowanceDate = document.getElementById('next-cycle-input').value;
+  state.savingsReserve = (parseFloat(document.getElementById('savings-amount').value) || 0) + (parseFloat(document.getElementById('emergency-reserve').value) || 0);
+  renderOverview();
+  alert('Cycle settings saved');
+});
+
+document.getElementById('update-balance-btn').addEventListener('click', function() {
+  state.currentBalance = parseFloat(document.getElementById('current-balance-input').value) || 0;
+  renderOverview();
+  alert(`Balance updated to ₹${formatNumber(state.currentBalance)}`);
+});
+
+document.getElementById('add-expense-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const date = document.getElementById('expense-date').value;
+  const amount = parseFloat(document.getElementById('expense-amount').value);
+  const category = document.getElementById('expense-category').value;
+  const description = document.getElementById('expense-description').value;
+
+  if (date && amount > 0) {
+    state.expenses.push({ date, amount, category, description });
+    state.currentBalance -= amount;
+    this.reset();
+    renderOverview();
+    document.getElementById('expense-list').innerHTML += `<li class="expense-item"><strong>${formatDate(date)}</strong> — ₹${formatNumber(amount)} ${category ? `(${category})` : ''}</li>`;
+  }
+});
+
+// ==================== INIT ====================
+function init() {
+  renderOverview();
+  renderBudget();
+  renderExpenses();
+  renderForecast();
+}
+
+init();
+</script>
+
+</body>
+</html>
