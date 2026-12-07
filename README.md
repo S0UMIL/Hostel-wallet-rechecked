@@ -15,6 +15,18 @@ A hostel wallet management system with cash flow tracking and RAG-enabled featur
 - `hostel_wallet_rag_expanded.pdf` - Documentation
 
 ## Getting Started
+Set `GOOGLE_API_KEY` and `PINECONE_API_KEY` in your shell before using the RAG advisor.
+Rebuild the full-passage retrieval namespace once from the bundled PDF, then start the advisor:
+
+```powershell
+$env:GOOGLE_API_KEY = "your-google-api-key"
+$env:PINECONE_API_KEY = "your-pinecone-api-key"
+python rag_test_2.py --reindex
+python rag_test_2.py
+```
+
+The existing default Pinecone namespace remains available as a fallback until this reindex completes.
+
 ```bash
 python layer1_cashflow_engine.py
 python layer1_types.py
